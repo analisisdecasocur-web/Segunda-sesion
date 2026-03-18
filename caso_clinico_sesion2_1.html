@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis de caso clínico sesión 2</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0d2a4a;
+            --accent: #c0392b;
+            --accent-dark: #a93226;
+            --bg: #ffffff;
+            --surface: #f5f7fa;
+            --border: #d0d9e4;
+            --text: #0d2a4a;
+            --text-muted: #4a6080;
+            --success: #1a6b3c;
+            --success-bg: #eaf5ee;
+            --danger: #c0392b;
+            --danger-bg: #fdf0ef;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Source Serif 4', Georgia, serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            padding: 30px 20px 60px;
+            user-select: none;
+        }
+
+        /* TIMER */
+        #timer {
+            position: fixed;
+            top: 18px; right: 22px;
+            background: var(--primary);
+            color: #fff;
+            padding: 9px 20px;
+            border-radius: 30px;
+            font-family: 'Source Serif 4', serif;
+            font-weight: 600;
+            font-size: 0.85rem;
+            letter-spacing: 0.04em;
+            z-index: 200;
+            box-shadow: 0 4px 12px rgba(13,42,74,0.25);
+        }
+
+        /* CHEAT ALERT BANNER */
+        #cheat-banner {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            background: var(--accent);
+            color: white;
+            text-align: center;
+            padding: 14px 20px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            z-index: 300;
+            letter-spacing: 0.02em;
+            animation: slideDown 0.3s ease;
+        }
+        @keyframes slideDown { from{transform:translateY(-100%)} to{transform:translateY(0)} }
+
+        /* CONTAINER */
+        .container { max-width: 820px; margin: 0 auto; background: var(--bg); }
+
+        /* HEADER */
+        .exam-header {
+            border-top: 5px solid var(--accent);
+            padding: 36px 40px 28px;
+            background: var(--surface);
+            border-radius: 0 0 12px 12px;
+            margin-bottom: 32px;
+        }
+        .exam-subtitle {
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        .exam-header h1 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.9rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 20px;
+            line-height: 1.25;
+        }
+        .exam-header h1 em { color: var(--accent); font-style: normal; }
+        .header-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .field-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        .field-group input {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 7px;
+            font-family: 'Source Serif 4', serif;
+            font-size: 0.97rem;
+            color: var(--text);
+            background: white;
+            transition: border-color 0.2s;
+        }
+        .field-group input:focus { outline: none; border-color: var(--primary); }
+
+        /* PROGRESS */
+        .progress-bar-wrap { background: var(--border); height: 4px; border-radius: 2px; margin-bottom: 28px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: var(--accent); transition: width 0.4s ease; }
+
+        /* QUESTION CARD */
+        .question-card {
+            background: white;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 28px 32px;
+            margin-bottom: 22px;
+            transition: border-color 0.25s, box-shadow 0.25s;
+        }
+        .question-card:hover { border-color: var(--primary); box-shadow: 0 4px 18px rgba(13,42,74,0.08); }
+        .question-number {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            padding: 3px 11px;
+            border-radius: 20px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+        .question-text { font-size: 1.02rem; font-weight: 600; color: var(--primary); margin-bottom: 18px; line-height: 1.6; }
+
+        /* OPTIONS */
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option-label {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 13px 16px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.18s;
+            font-size: 0.96rem;
+        }
+        .option-label:hover { border-color: var(--primary); background: #edf2f8; }
+        .option-label input[type="radio"] { margin-top: 3px; accent-color: var(--primary); transform: scale(1.15); flex-shrink: 0; }
+        .option-key { font-family: 'Playfair Display', serif; font-weight: 700; color: var(--accent); font-size: 1rem; flex-shrink: 0; }
+
+        /* SUBMIT BTN */
+        .btn-submit {
+            width: 100%;
+            background: var(--accent);
+            color: white;
+            padding: 17px;
+            border: none;
+            border-radius: 9px;
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-size: 1.05rem;
+            cursor: pointer;
+            letter-spacing: 0.04em;
+            transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+            box-shadow: 0 4px 14px rgba(192,57,43,0.3);
+            margin-top: 10px;
+        }
+        .btn-submit:hover { background: var(--accent-dark); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(192,57,43,0.38); }
+
+        /* RESULTS SCREEN */
+        #results-screen { display: none; }
+        .results-header {
+            border-top: 5px solid var(--accent);
+            background: var(--surface);
+            padding: 36px 40px 28px;
+            border-radius: 0 0 12px 12px;
+            margin-bottom: 32px;
+        }
+        .results-header h2 { font-family: 'Playfair Display', serif; font-size: 1.7rem; color: var(--primary); margin-bottom: 6px; }
+        .result-meta { color: var(--text-muted); font-size: 0.93rem; margin-top: 8px; }
+        .result-meta strong { color: var(--primary); }
+
+        /* SCORE GRID */
+        .score-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin: 28px 0; }
+        .score-card {
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+        .score-card .value { font-family: 'Playfair Display', serif; font-size: 2.4rem; font-weight: 800; color: var(--primary); line-height: 1; margin-bottom: 4px; }
+        .score-card .value.grade { color: var(--accent); font-size: 3rem; }
+        .score-card .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); font-weight: 600; }
+
+        /* CHEAT WARNING */
+        .cheat-warning {
+            background: var(--danger-bg);
+            border: 1.5px solid var(--danger);
+            color: var(--danger);
+            border-radius: 8px;
+            padding: 12px 18px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        /* REVIEW SECTION */
+        .review-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.3rem;
+            color: var(--primary);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border);
+        }
+        .review-card {
+            background: white;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 24px 28px;
+            margin-bottom: 20px;
+        }
+        .review-card.card-correct { border-left: 5px solid var(--success); }
+        .review-card.card-wrong   { border-left: 5px solid var(--danger); }
+
+        .review-badge {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+        .badge-correct { background: var(--success-bg); color: var(--success); }
+        .badge-wrong   { background: var(--danger-bg); color: var(--danger); }
+
+        .review-q { font-weight: 600; color: var(--primary); margin-bottom: 14px; font-size: 0.98rem; }
+        .review-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+        .review-option {
+            padding: 10px 14px;
+            border-radius: 7px;
+            border: 1.5px solid var(--border);
+            font-size: 0.93rem;
+            display: flex; gap: 10px; align-items: flex-start;
+        }
+        .review-option.ro-correct { border-color: var(--success); background: var(--success-bg); }
+        .review-option.ro-wrong   { border-color: var(--danger); background: var(--danger-bg); }
+        .review-option .ro-key { font-weight: 700; flex-shrink: 0; }
+        .review-exp {
+            padding: 13px 16px;
+            background: #fff8f7;
+            border-left: 4px solid var(--accent);
+            border-radius: 6px;
+            font-size: 0.91rem;
+            line-height: 1.6;
+            color: var(--text);
+        }
+        .review-exp.re-correct { border-left-color: var(--success); background: var(--success-bg); }
+
+        .btn-print {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            padding: 16px;
+            border: none;
+            border-radius: 9px;
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            letter-spacing: 0.04em;
+            transition: background 0.2s;
+            margin-top: 10px;
+            box-shadow: 0 4px 14px rgba(13,42,74,0.2);
+        }
+        .btn-print:hover { background: #1a3f66; }
+
+        @media (max-width: 620px) {
+            .exam-header, .results-header { padding: 24px 20px; }
+            .question-card, .review-card { padding: 20px 18px; }
+            .header-fields { grid-template-columns: 1fr; }
+            .score-grid { grid-template-columns: 1fr; }
+            #timer { top: auto; bottom: 20px; right: 16px; font-size: 0.8rem; }
+        }
+        @media print {
+            #timer, #cheat-banner { display: none !important; }
+            body { padding: 0; }
+            .btn-print, .btn-submit { display: none; }
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+<div id="timer">Tiempo: 00:00</div>
+<div id="cheat-banner">
+    ⚠️ ¡Alerta! Cambio de pestaña detectado — Total de salidas registradas: <span id="cheat-count">0</span>
+</div>
+
+<!-- EXAM SCREEN -->
+<div class="container" id="exam-container">
+    <div class="exam-header">
+        <div class="exam-subtitle">Medicina Interna · Evaluación Interactiva</div>
+        <h1>Análisis de caso clínico <em>sesión 2</em></h1>
+        <div class="header-fields">
+            <div class="field-group">
+                <label>Nombres y Apellidos</label>
+                <input type="text" id="userName" placeholder="Ingrese su nombre completo" required>
+            </div>
+            <div class="field-group">
+                <label>Fecha de Aplicación</label>
+                <input type="text" id="examDate" readonly>
+            </div>
+        </div>
+    </div>
+
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar" style="width:0%"></div></div>
+
+    <form id="quizForm">
+        <div id="questions-wrapper"></div>
+        <button type="submit" class="btn-submit">Finalizar y Enviar Resultados</button>
+    </form>
+</div>
+
+<!-- RESULTS SCREEN -->
+<div class="container" id="results-screen">
+    <div class="results-header">
+        <div class="exam-subtitle">Resultado de la Evaluación</div>
+        <h2>Análisis de caso clínico — sesión 2</h2>
+        <p class="result-meta">Estudiante: <strong id="res-name"></strong></p>
+    </div>
+
+    <div id="cheat-warning-box" class="cheat-warning"></div>
+
+    <div class="score-grid">
+        <div class="score-card">
+            <div class="value grade" id="final-score">0.00</div>
+            <div class="label">Nota (0–5)</div>
+        </div>
+        <div class="score-card">
+            <div class="value" id="res-correct">0</div>
+            <div class="label">Respuestas correctas</div>
+        </div>
+        <div class="score-card">
+            <div class="value" id="res-time" style="font-size:1.4rem;padding-top:8px;">—</div>
+            <div class="label">Tiempo empleado</div>
+        </div>
+    </div>
+
+    <div class="review-title">Revisión detallada de respuestas</div>
+    <div id="review-wrapper"></div>
+
+    <button onclick="window.print()" class="btn-print">Imprimir / Guardar PDF</button>
+</div>
+
+<script>
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxbJgt-ezrATb4HVXyYu6-rQ8OX0PdyiDuYOxc1Y7bDj9YN4OXuyETDVnxr9Zaqqfw/exec";
+
+    const questions = [
+        {
+            q: "Al revisar los laboratorios de la paciente, usted nota una pancitopenia severa y persistente, destacando unas plaquetas que oscilan entre 18.000 y 41.000. Además, reporta un Coombs Directo IgG (+), Haptoglobina baja (2.0) y un TAC con esplenomegalia masiva y cavernomatosis portal. ¿Cuál es la interpretación fisiopatológica más precisa?",
+            a: "La pancitopenia es secundaria a un fallo medular por toxicidad farmacológica, requiriendo suspensión inmediata de cualquier inmunosupresor.",
+            b: "El cuadro corresponde a una Coagulación Intravascular Diseminada (CID) crónica desencadenada por la trombosis portal.",
+            c: "La trombocitopenia se debe exclusivamente a una destrucción autoinmune (Síndrome de Evans), confirmado por el Coombs positivo.",
+            d: "Cursa con una anemia hemolítica autoinmune activa, pero la trombocitopenia severa es explicada principalmente por el secuestro esplénico (hiperesplenismo) derivado de la hipertensión portal.",
+            correct: "d",
+            exp: "El Coombs explica la hemólisis, pero el TAC con esplenomegalia masiva en cirrosis explica las plaquetas bajas por secuestro, no por autoinmunidad directa."
+        },
+        {
+            q: "La endoscopia de vías digestivas altas reporta: Várices esofágicas pequeñas sin estigmas rojos, gastropatía hipertensiva y una úlcera duodenal Forrest III. Paciente es Child-Pugh B/C, 23.000 plaquetas e INR 1.65. ¿Conducta profiláctica indicada?",
+            a: "Iniciar profilaxis farmacológica con Betabloqueadores no selectivos (ej. Carvedilol o Propranolol), ya que al estar descompensada tiene alto riesgo de sangrado.",
+            b: "Transfundir un pool de plaquetas profiláctico para llevar el recuento a >50.000 y programar ligadura endoscópica con bandas.",
+            c: "Iniciar infusión continua de Omeprazol (8 mg/h) por 72 horas para prevenir el sangrado tanto de las várices como de la úlcera Forrest III.",
+            d: "Observación estricta sin profilaxis farmacológica, dado que las várices son pequeñas y no tienen signos rojos.",
+            correct: "a",
+            exp: "Según Baveno VII, todo paciente Child B/C con várices, aunque sean pequeñas, debe recibir betabloqueadores por el alto riesgo de sangrado."
+        },
+        {
+            q: "El TAC confirma una 'Trombosis crónica de la vena porta y sus ramas con transformación cavernomatosa'. ¿Cuál de las siguientes afirmaciones es la correcta?",
+            a: "Requiere la inserción urgente de un TIPS para disolver el trombo.",
+            b: "Se debe iniciar anticoagulación plena de inmediato para intentar recanalizar el vaso.",
+            c: "La trombosis portal crónica es una contraindicación absoluta para cualquier procedimiento quirúrgico futuro.",
+            d: "No hay indicación de anticoagulación aguda para recanalización, ya que la 'transformación cavernomatosa' indica cronicidad y formación de redes colaterales.",
+            correct: "d",
+            exp: "El cavernoma indica que la trombosis es antigua y el cuerpo ya generó colaterales. Anticoagular a una paciente con 20.000 plaquetas por un hallazgo crónico es peligroso."
+        },
+        {
+            q: "Ecocardiograma reporta 'Disfunción diastólica del ventrículo izquierdo grado II'. En el contexto de su cirrosis descompensada, ¿qué implicación clínica directa tiene?",
+            a: "Es indicativo de una falla cardíaca derecha retrógrada (Cor Pulmonale) como causa de su ascitis.",
+            b: "Confirma el diagnóstico de Hipertensión Portopulmonar severa.",
+            c: "Indica la presencia de Miocardiopatía Cirrótica, lo que la hace susceptible a disfunción circulatoria e hipotensión severa si se realiza una paracentesis de grandes volúmenes.",
+            d: "Obliga a iniciar inotrópicos positivos antes de cualquier procedimiento.",
+            correct: "c",
+            exp: "La miocardiopatía cirrótica se manifiesta como disfunción diastólica. El corazón rígido no responde a cambios de volumen (como paracentesis), causando Disfunción Circulatoria Post-Paracentesis."
+        },
+        {
+            q: "Biopsia gástrica: 'Gastritis crónica activa. Helicobacter pylori en moderada cantidad'. Con úlcera Forrest III y trombocitopenia, ¿cuál es la conducta más apropiada?",
+            a: "Posponer cualquier tratamiento hasta que las plaquetas sean >100.000.",
+            b: "Indicar una gastrectomía subtotal de urgencia.",
+            c: "Ignorar el hallazgo de H. pylori, ya que los antibióticos pueden precipitar encefalopatía.",
+            d: "Iniciar terapia de erradicación para H. pylori, dado que es el principal factor de riesgo para la recurrencia de su úlcera péptica.",
+            correct: "d",
+            exp: "Erradicar el H. pylori es mandatorio para prevenir que ese Forrest III vuelva a abrirse. Un sangrado en un cirrótico es potencialmente letal."
+        },
+        {
+            q: "HbA1c en 9.7%, anemia normocítica, reticulocitosis, Haptoglobina baja y Coombs (+). Teniendo en cuenta su diabetes inducida por Prednisolona, ¿interpretación correcta de la HbA1c?",
+            a: "La HbA1c está subestimando (es falsamente baja) su verdadera hiperglucemia debido a que la hemólisis destruye los eritrocitos antes de tiempo.",
+            b: "La HbA1c de 9.7% sobreestima el promedio real debido a la anemia normocítica.",
+            c: "La HbA1c es un marcador 100% confiable en este escenario.",
+            d: "El valor indica que la paciente desarrolló resistencia irreversible a la insulina.",
+            correct: "a",
+            exp: "La hemólisis y el hiperesplenismo acortan la vida del eritrocito. Por lo tanto, la glucosa tiene menos tiempo para unirse a la hemoglobina, resultando en un valor falsamente bajo."
+        },
+        {
+            q: "Se propone aumentar Prednisolona a 60 mg/día por hipocomplementemia y Coombs (+). Perfil hepático: ALT 33, AST 57, Bili 2.44. ¿Argumento para RECHAZAR el aumento?",
+            a: "Prefiero usar pulsos de Metilprednisolona intravenosa.",
+            b: "El tratamiento de elección es iniciar Azatioprina a dosis máximas.",
+            c: "La hipocomplementemia y el Coombs (+) son secundarios a PBE.",
+            d: "Las transaminasas (ALT 33) demuestran que el hígado no tiene inflamación aguda activa; su descompensación es mecánica y más esteroides precipitarían sepsis.",
+            correct: "d",
+            exp: "La ALT normal indica que no hay un brote inflamatorio agudo del parénquima. Aumentar esteroides en un hígado cirrótico/estable solo genera riesgo de infección severa."
+        }
+    ];
+
+    let cheatsCount = 0;
+    let seconds = 0;
+    let timerInterval;
+
+    document.getElementById('examDate').value = new Date().toLocaleDateString('es-CO');
+
+    // Render questions
+    const wrapper = document.getElementById('questions-wrapper');
+    questions.forEach((item, index) => {
+        wrapper.innerHTML += `
+            <div class="question-card" id="card-${index}">
+                <div class="question-number">Pregunta ${index + 1} de ${questions.length}</div>
+                <div class="question-text">${item.q}</div>
+                <div class="options">
+                    ${['a','b','c','d'].map(letter => `
+                        <label class="option-label" id="opt-${index}-${letter}">
+                            <input type="radio" name="q${index}" value="${letter}" required>
+                            <span class="option-key">${letter.toUpperCase()})</span>
+                            <span>${item[letter]}</span>
+                        </label>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    });
+
+    // Progress bar
+    document.querySelectorAll('input[type="radio"]').forEach(input => {
+        input.addEventListener('change', () => {
+            let filled = 0;
+            questions.forEach((_, i) => { if (document.querySelector(`input[name="q${i}"]:checked`)) filled++; });
+            document.getElementById('progressBar').style.width = ((filled / questions.length) * 100) + '%';
+        });
+    });
+
+    // Timer
+    document.getElementById('timer').innerText = 'Tiempo: 00:00';
+    timerInterval = setInterval(() => {
+        seconds++;
+        let m = Math.floor(seconds / 60);
+        let s = seconds % 60;
+        document.getElementById('timer').innerText = `Tiempo: ${m<10?'0'+m:m}:${s<10?'0'+s:s}`;
+    }, 1000);
+
+    // Cheat detection
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            cheatsCount++;
+            document.getElementById('cheat-count').innerText = cheatsCount;
+            const banner = document.getElementById('cheat-banner');
+            banner.style.display = 'block';
+            setTimeout(() => { banner.style.display = 'none'; }, 5000);
+        }
+    });
+
+    // Submit
+    document.getElementById('quizForm').onsubmit = async (e) => {
+        e.preventDefault();
+        clearInterval(timerInterval);
+
+        const userName = document.getElementById('userName').value.trim() || 'Estudiante';
+        const timeStr  = document.getElementById('timer').innerText.replace('Tiempo: ', '');
+
+        let correctCount = 0;
+        let reviewHtml = '';
+
+        questions.forEach((item, index) => {
+            const selectedInput = document.querySelector(`input[name="q${index}"]:checked`);
+            const selected = selectedInput ? selectedInput.value : null;
+            const isCorrect = selected === item.correct;
+            if (isCorrect) correctCount++;
+
+            const badgeClass = isCorrect ? 'badge-correct' : 'badge-wrong';
+            const badgeText  = isCorrect ? '✓ Correcta' : '✗ Incorrecta';
+            const cardClass  = isCorrect ? 'card-correct' : 'card-wrong';
+            const expClass   = isCorrect ? 're-correct' : '';
+
+            const optionsHtml = ['a','b','c','d'].map(letter => {
+                let cls = '';
+                let icon = '';
+                if (letter === item.correct) { cls = 'ro-correct'; icon = '✓ '; }
+                else if (letter === selected && !isCorrect) { cls = 'ro-wrong'; icon = '✗ '; }
+                return `<div class="review-option ${cls}">
+                    <span class="ro-key">${icon}${letter.toUpperCase()})</span>
+                    <span>${item[letter]}</span>
+                </div>`;
+            }).join('');
+
+            let choiceNote = '';
+            if (!isCorrect && selected) {
+                choiceNote = `<p style="font-size:0.85rem;color:var(--danger);margin-bottom:10px;font-weight:600;">Tu respuesta: ${selected.toUpperCase()} · Respuesta correcta: ${item.correct.toUpperCase()}</p>`;
+            }
+
+            reviewHtml += `
+                <div class="review-card ${cardClass}">
+                    <span class="review-badge ${badgeClass}">${badgeText}</span>
+                    <div class="question-number" style="margin-bottom:10px;">Pregunta ${index + 1}</div>
+                    <div class="review-q">${item.q}</div>
+                    ${choiceNote}
+                    <div class="review-options">${optionsHtml}</div>
+                    <div class="review-exp ${expClass}"><strong>Explicación:</strong> ${item.exp}</div>
+                </div>
+            `;
+        });
+
+        const finalGrade = ((correctCount / questions.length) * 5).toFixed(2);
+
+        document.getElementById('final-score').innerText  = finalGrade;
+        document.getElementById('res-correct').innerText  = `${correctCount}/${questions.length}`;
+        document.getElementById('res-time').innerText     = timeStr;
+        document.getElementById('res-name').innerText     = userName;
+        document.getElementById('review-wrapper').innerHTML = reviewHtml;
+
+        if (cheatsCount > 0) {
+            const warn = document.getElementById('cheat-warning-box');
+            warn.style.display = 'block';
+            warn.innerHTML = `⚠️ Se registraron <strong>${cheatsCount}</strong> salida(s) de la página durante el examen. Este dato ha sido enviado al docente.`;
+        }
+
+        document.getElementById('exam-container').style.display  = 'none';
+        document.getElementById('results-screen').style.display  = 'block';
+        document.getElementById('timer').style.display           = 'none';
+        document.getElementById('cheat-banner').style.display    = 'none';
+        window.scrollTo(0, 0);
+
+        try {
+            fetch(WEB_APP_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nombre: userName, nota: finalGrade, correctas: correctCount, total: questions.length, trampas: cheatsCount, tiempo: timeStr })
+            });
+        } catch (err) { console.error("Error de red:", err); }
+    };
+</script>
+</body>
+</html>
